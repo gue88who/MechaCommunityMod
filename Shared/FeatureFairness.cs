@@ -18,7 +18,7 @@ internal static class FeatureFairness
         + "These categories are our own descriptions, not official approval.";
 
     internal static readonly FairnessDefinition[] Levels = {
-        new(FairnessLevel.Green, "Post-game analysis",
+        new(FairnessLevel.Green, "Cosmetics and reports",
             "Information shown after a match and cosmetic presentation changes. These do not assist decisions during an active match.", "#186A3B"),
         new(FairnessLevel.Yellow, "Live information",
             "Live information or analysis that may help decisions during a match. Use in competitive play only when its rules explicitly allow it.", "#806000"),
@@ -30,8 +30,9 @@ internal static class FeatureFairness
         new("Features/LiveOverlay", FairnessLevel.Yellow, "Shows live damage and army statistics while you can still make match decisions."),
         new("Features/IndividualStats", FairnessLevel.Yellow, "Shows detailed unit statistics during a match and may help tactical decisions."),
         new("Features/PostGameStats", FairnessLevel.Green, "Reviews completed matches without assisting decisions in that active match."),
-        new("Features/BeaconSelectionPreview", FairnessLevel.Red, "Highlights units affected by a beacon before you commit its placement. Disabled by default."),
-        new("Features/SentryMissilePreview", FairnessLevel.Red, "Highlights eligible enemy units and buildings in a sentry missile's trigger range before placement. Disabled by default.")
+        new("Features/BeaconSelectionPreview", FairnessLevel.Red, "Previews affected units and replaces the game's beacon highlight with a white outline after placement. Disabled by default."),
+        new("Features/SentryMissilePreview", FairnessLevel.Red, "Highlights eligible enemy units and buildings in a sentry missile's trigger range before placement. Disabled by default."),
+        new("Features/HideGreenSquadBorders", FairnessLevel.Green, "Hides the blinking green rectangle around squads from earlier rounds during placement. New squads and selection highlights stay visible.")
     };
 
     internal static FeatureRating For(string id) => Features.Single(f => f.Id == id);

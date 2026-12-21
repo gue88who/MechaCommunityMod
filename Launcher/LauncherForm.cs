@@ -61,12 +61,12 @@ internal sealed partial class LauncherForm : Form
         Font = _skin.Body; AutoScaleMode = AutoScaleMode.Dpi;
         BackColor = LauncherSkin.Background; ForeColor = LauncherSkin.Text;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 8, 20, 18), ColumnCount = 1, RowCount = 4 };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         Controls.Add(layout);
-        layout.Controls.Add(new GameBanner(_skin) { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 14) });
+        layout.Controls.Add(new GameBanner(_skin) { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8) });
         BuildNavigation(layout);
         var values = game.ReadSettings(); Populate(values); _savedValues = values;
         KeyPreview = true;
@@ -236,7 +236,10 @@ internal sealed partial class LauncherForm : Form
         var values = _inputs.ToDictionary(p => p.Key, p => p.Value.Checked.ToString().ToLowerInvariant());
         values["Display/ToggleKey"] = _hotkey;
         foreach (var (id, number) in _numbers) values[id] = number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        foreach (var (id, select) in _choices) values[id] = id == "Display/ToggleKey" ? (string)select.SelectedItem! : (select.SelectedIndex == 1).ToString().ToLowerInvariant();
+        foreach (var (id, select) in _choices)
+            values[id] = SettingsCatalog.All.Single(s => s.Id == id).IsBoolean
+                ? (select.SelectedIndex == 1).ToString().ToLowerInvariant()
+                : (string)select.SelectedItem!;
         SetBusy(true);
         try
         {

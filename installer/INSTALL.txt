@@ -10,7 +10,7 @@ Do not use features that can give you an unfair advantage in ranked games,
 tournaments, or other competitive environments. Follow developer and event
 rules. These categories are our own descriptions, not official approval.
 
-Post-game analysis: reports and presentation without live assistance.
+Cosmetics and reports cover visual preferences and post-game stats.
 Live information: statistics and analysis during a match. Use competitively
 only when the rules explicitly allow it.
 Targeting assistance: previews that help you choose targets before placement.
@@ -19,6 +19,19 @@ Keep these features off in competitive play.
 Live overlay and individual stats show live information. Post-game stats review
 completed matches. Beacon and sentry missile highlighting provide targeting
 assistance and are disabled by default.
+Beacon selection preview outlines units in white while aiming and replaces
+the game's beacon highlight after placement. Turn it off to keep the game's
+own highlights.
+Under Visual Helpers, select Hide green squad borders to remove the blinking
+ground rectangle on squads from earlier rounds during placement. This setting
+is off by default and independent of both targeting previews.
+Under Visual Helpers, Flank icons defaults to Game default. Choose Hidden to
+remove the icons or First two rounds to show them only in the round each
+enemy squad arrives on a flank and the following round.
+Tower debuff notices use Game default for both sides. Choose Hidden to
+remove the notices or Countdown only for a tab on each affected player's
+nameplate showing the game's spiral icon and time left in tenths of a
+second. When portraits retract, only the spiral and digits stay visible.
 Setup and the launcher show each feature's category. The launcher's Fair play guide
 explains the colors; FAIRNESS.txt includes the complete feature guide.
 Use a feature's gear button to edit its settings. Back or Escape returns to
@@ -34,8 +47,8 @@ and ? help. In-game display changes apply immediately. Battle and deployment
 have independent layout and visibility settings. Start replays from the
 beginning for full stats.
 
-Version: 0.9.105.
-Supported: Mechabellum 2.0.0.5.2340 (Steam build 26153644).
+Version: 0.9.106.
+Supported: Mechabellum 2.2.0.0.2409 (Steam build 27500861).
 Untested game builds show a warning when you click Play. Choose Play with mod
 to continue, Play vanilla to disable the loader for that launch, or Go back
 to return to the launcher. Version mismatches do not disable the stats mod.

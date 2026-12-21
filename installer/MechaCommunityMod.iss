@@ -96,17 +96,19 @@ begin
   WizardForm.InfoBeforeMemo.Top := WizardForm.InfoBeforeMemo.Top + ScaleY(24);
   WizardForm.InfoBeforeMemo.Height := WizardForm.InfoBeforeMemo.Height - ScaleY(24);
   FeaturesPage := CreateInputOptionPage(wpSelectDir, 'Mecha Community Mod features',
-    'Choose which features appear in Mechabellum.', 'Targeting assistance can give an unfair advantage; keep it off in competitive play. Visual helpers are off by default. Saved choices are preserved on updates.', False, False);
+    'Choose which features appear in Mechabellum.', 'Keep targeting assistance off in competitive play. Visual helpers are off by default. Updates preserve your choices.', False, False);
   FeaturesPage.Add('{#CaptionLiveOverlay}');
   FeaturesPage.Add('{#CaptionIndividualStats}');
   FeaturesPage.Add('{#CaptionPostGameStats}');
   FeaturesPage.Add('{#CaptionBeaconSelectionPreview}');
   FeaturesPage.Add('{#CaptionSentryMissilePreview}');
+  FeaturesPage.Add('{#CaptionHideGreenSquadBorders}');
   FeaturesPage.Values[0] := '{#DefaultLiveOverlay}' = 'true';
   FeaturesPage.Values[1] := '{#DefaultIndividualStats}' = 'true';
   FeaturesPage.Values[2] := '{#DefaultPostGameStats}' = 'true';
   FeaturesPage.Values[3] := '{#DefaultBeaconSelectionPreview}' = 'true';
   FeaturesPage.Values[4] := '{#DefaultSentryMissilePreview}' = 'true';
+  FeaturesPage.Values[5] := '{#DefaultHideGreenSquadBorders}' = 'true';
   InitializeUpdateCheck;
 end;
 
@@ -122,6 +124,7 @@ begin
     FeaturesPage.Values[2] := CompareText(GetIniString('Features', 'PostGameStats', '{#DefaultPostGameStats}', Config), 'true') = 0;
     FeaturesPage.Values[3] := CompareText(GetIniString('Features', 'BeaconSelectionPreview', '{#DefaultBeaconSelectionPreview}', Config), 'true') = 0;
     FeaturesPage.Values[4] := CompareText(GetIniString('Features', 'SentryMissilePreview', '{#DefaultSentryMissilePreview}', Config), 'true') = 0;
+    FeaturesPage.Values[5] := CompareText(GetIniString('Features', 'HideGreenSquadBorders', '{#DefaultHideGreenSquadBorders}', Config), 'true') = 0;
   end;
 end;
 
@@ -254,10 +257,11 @@ begin
   if CurStep <> ssPostInstall then Exit;
   Config := ExpandConstant('{app}\BepInEx\config\mecha.community.mod.battle-statistics.cfg');
   ForceDirectories(ExtractFileDir(Config));
-  SetArrayLength(Names, 5);
+  SetArrayLength(Names, 6);
   Names[0] := 'LiveOverlay'; Names[1] := 'IndividualStats'; Names[2] := 'PostGameStats';
   Names[3] := 'BeaconSelectionPreview'; Names[4] := 'SentryMissilePreview';
-  for I := 0 to 4 do
+  Names[5] := 'HideGreenSquadBorders';
+  for I := 0 to High(Names) do
     if FeaturesPage.Values[I] then SetIniString('Features', Names[I], 'true', Config)
     else SetIniString('Features', Names[I], 'false', Config);
   Parameters := '--initialize';

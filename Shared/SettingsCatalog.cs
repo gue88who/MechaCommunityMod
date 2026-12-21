@@ -7,7 +7,7 @@ internal sealed record SettingDefinition(string Section, string Key, string Labe
     string Default, decimal? Minimum = null, decimal? Maximum = null, int Decimals = 0, string[]? Choices = null)
 {
     internal string Id => Section + "/" + Key;
-    internal bool IsBoolean => Minimum is null;
+    internal bool IsBoolean => Minimum is null && Choices is null;
     internal bool Valid(string value) => Id == "Display/ToggleKey" ? System.Text.RegularExpressions.Regex.IsMatch(value,
         "^([A-Z]|Alpha[0-9]|Keypad[0-9]|F([1-9]|1[0-5])|Tab|Space|Return|Backspace|Delete|Insert|Home|End|PageUp|PageDown|UpArrow|DownArrow|LeftArrow|RightArrow|LeftShift|RightShift|LeftControl|RightControl|LeftAlt|RightAlt|CapsLock|Numlock|ScrollLock|Pause|Print|BackQuote|Minus|Equals|LeftBracket|RightBracket|Backslash|Semicolon|Quote|Comma|Period|Slash|KeypadPeriod|KeypadDivide|KeypadMultiply|KeypadMinus|KeypadPlus|KeypadEnter|KeypadEquals)$") : Choices is not null ? Choices.Contains(value) : IsBoolean ? bool.TryParse(value, out _)
         : decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
@@ -17,6 +17,15 @@ internal sealed record SettingDefinition(string Section, string Key, string Labe
 
 internal static class SettingsCatalog
 {
+    internal const string HideFlankIcons = "Hidden";
+    internal const string BriefFlankIcons = "First two rounds";
+    internal static readonly SettingDefinition FlankIcons = new("Display", "FlankIcons", "Flank icons",
+        "VisualHelpers", "Game default", Choices: new[] { "Game default", HideFlankIcons, BriefFlankIcons });
+    internal const string HideTowerDebuffs = "Hidden";
+    internal const string TowerCountdown = "Countdown only";
+    internal static readonly SettingDefinition TowerDebuffs = new("Display", "TowerDebuffs", "Tower debuff notices",
+        "VisualHelpers", "Game default", Choices: new[] { "Game default", HideTowerDebuffs, TowerCountdown });
+
     private static readonly SettingDefinition[] Common = {
         new("Display", "ToggleKey", "Overlay hotkey", "Overlay", "F8", Choices: new[] { "Tab", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" }),
         new("Features", "LiveOverlay", "Live battle stats overlay", "Features", "true"),
@@ -24,6 +33,9 @@ internal static class SettingsCatalog
         new("Features", "PostGameStats", "Post-game stats", "Features", "true"),
         new("Features", "BeaconSelectionPreview", "Beacon selection preview", "VisualHelpers", "false"),
         new("Features", "SentryMissilePreview", "Sentry missile range preview", "VisualHelpers", "false"),
+        new("Features", "HideGreenSquadBorders", "Hide green squad borders", "VisualHelpers", "false"),
+        FlankIcons,
+        TowerDebuffs,
         new("LiveOverlay", "HideByDefault", "Legacy startup preference", "Legacy", "false"),
         new("LiveOverlay", "BattleCentered", "Battle: centered scoreboard (off = sidebars)", "Overlay", "false"),
         new("LiveOverlay", "BattleOnDemand", "Battle: hold hotkey (off = toggle)", "Overlay", "false"),

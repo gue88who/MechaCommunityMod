@@ -15,13 +15,13 @@ internal sealed class BeaconOutline : IDisposable
     private static Material? _mask, _border, _fill;
     private static Mesh? _quad;
     private static RenderTexture? _target;
-    private static GameObject? _display;
     private static RawImage? _image;
     private static readonly List<(Renderer Renderer, int Submeshes)> Drawable = new();
     private static readonly List<(Renderer Renderer, int Submeshes)> PreviousDrawable = new();
     private static Matrix4x4 _lastView, _lastProjection;
     private static bool _dirty = true;
     private readonly List<(Renderer Renderer, int Submeshes)> _renderers = new();
+    internal bool HasRenderers => _renderers.Count != 0;
     private bool _visible;
     private static float _diagnosticAt;
     internal BeaconOutline(SceneActor actor)
@@ -110,20 +110,39 @@ internal sealed class BeaconOutline : IDisposable
             for (var submesh = 0; submesh < submeshes; submesh++) commands.DrawRenderer(renderer, material, submesh, 0);
         }
     }
-    private static void EnsureDisplay()
+    private static RawImage? EnsureDisplay()
     {
-        if (_display != null) return;
-        _display = new GameObject("MechaCommunityMod_BeaconOutlineDisplay");
-        var canvas = _display.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 0;
-        var child = new GameObject("SilhouetteBorder");
-        var rect = child.AddComponent<RectTransform>(); rect.SetParent(_display.transform, false);
-        rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        _image = child.AddComponent<RawImage>();
-        _image.raycastTarget = false; _image.color = Color.white;
-        _image.uvRect = SystemInfo.graphicsUVStartsAtTop ? new Rect(0, 1, 1, -1) : new Rect(0, 0, 1, 1);
-        _image.texture = _target;
+        if (_image != null) return _image;
+        var ui = GRUIManager.Instance;
+        if (ui == null) return null;
+        var hud = ui.GetCanvas2D();
+        if (hud == null) return null;
+        var markers = ui.GetCanvas3D();
+
+        // An overlay canvas renders after the game's UI camera regardless of
+        // sorting order. Inherit the native camera and scale, then sort below
+        // both the battlefield markers and the main HUD.
+        var order = hud.sortingOrder;
+        if (markers != null && markers.sortingLayerID == hud.sortingLayerID)
+            order = Math.Min(order, markers.sortingOrder);
+        var display = new GameObject("MechaCommunityMod_BeaconOutlineDisplay");
+        try
+        {
+            display.layer = hud.gameObject.layer;
+            var rect = display.AddComponent<RectTransform>();
+            rect.SetParent(hud.transform, false);
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var canvas = display.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingLayerID = hud.sortingLayerID;
+            canvas.sortingOrder = Math.Max(short.MinValue, order - 1);
+            var image = display.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            image.uvRect = SystemInfo.graphicsUVStartsAtTop ? new Rect(0, 1, 1, -1) : new Rect(0, 0, 1, 1);
+            return _image = image;
+        }
+        catch { UnityEngine.Object.Destroy(display); throw; }
     }
     internal static void Render()
     {
@@ -171,10 +190,13 @@ internal sealed class BeaconOutline : IDisposable
             _target.Create();
             _dirty = true;
         }
-        EnsureDisplay();
-        _image!.texture = _target;
-        var show = Drawable.Count > 0 && MatchSupport.Allowed && !OverlayUiLayer.Obscured();
-        if (_display!.activeSelf != show) _display.SetActive(show);
+        var image = EnsureDisplay();
+        if (image != null)
+        {
+            image.texture = _target;
+            var show = Drawable.Count > 0 && MatchSupport.Allowed && !OverlayUiLayer.Obscured();
+            if (image.enabled != show) image.enabled = show;
+        }
         var view = camera.worldToCameraMatrix;
         var projection = GL.GetGPUProjectionMatrix(camera.projectionMatrix, true);
         var changed = Drawable.Count != PreviousDrawable.Count;
@@ -212,8 +234,12 @@ internal sealed class BeaconOutline : IDisposable
     {
         if (_camera != null && _commands != null) _camera.RemoveCommandBuffer(CameraEvent.AfterEverything, _commands);
         _commands?.Dispose(); _commands = null; _camera = null;
-        if (_display != null) UnityEngine.Object.Destroy(_display);
-        _display = null; _image = null; PreviousDrawable.Clear(); _dirty = true;
+        if (_image != null)
+        {
+            _image.enabled = false;
+            UnityEngine.Object.Destroy(_image.gameObject);
+        }
+        _image = null; PreviousDrawable.Clear(); _dirty = true;
         if (_target != null) { _target.Release(); UnityEngine.Object.Destroy(_target); _target = null; }
     }
     public void Dispose()

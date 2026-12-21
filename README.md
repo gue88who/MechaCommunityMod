@@ -5,8 +5,9 @@ Adds independently enabled features to Mechabellum:
 - **Live battle stats:** an overlay showing your armies' combat stats.
 - **Individual unit stats:** detailed stats for the selected unit or squad.
 - **Post-game stats:** a match report with round history and damage breakdowns.
-- **Beacon selection preview:** highlights units affected before placement.
+- **Beacon selection preview** outlines affected units while aiming and after placement.
 - **Sentry missile range preview:** highlights targets within the missile's range.
+- **Visual Helpers** lets you hide blinking squad borders, limit flank icons, and simplify tower debuff notices.
 
 Both targeting previews are disabled by default. The launcher's **Fair play** guide
 explains each feature's competitive impact. Follow developer and event rules.
@@ -19,9 +20,17 @@ explains each feature's competitive impact. Follow developer and event rules.
 
 Everything required is bundled. The first game start may take longer.
 
-**Supported:** Windows x64, Mechabellum **2.0.0.5.2340** (Steam build **26153644**).
+**Supported:** Windows x64, Mechabellum **2.2.0.0.2409** (Steam build **27500861**).
 Untested game builds show a warning with **Play with mod**, **Play vanilla**, and
 **Go back** choices. Features may not work correctly on untested builds.
+
+## Visual Helpers
+
+Open **Visual Helpers** in the launcher to change these settings. New installs keep the game's visuals by default.
+
+- **Hide green squad borders** removes the blinking ground rectangle on squads from earlier rounds during deployment.
+- **Flank icons** offers **Game default**, **Hidden**, and **First two rounds**. A squad arriving on a flank in round 5 keeps its icon in rounds 5 and 6.
+- **Tower debuff notices** applies to both sides. Choose **Hidden** to remove the notices or **Countdown only** to show a spiral and the time left in tenths of a second. When portraits retract, the spiral and digits stay visible.
 
 ## Controls
 

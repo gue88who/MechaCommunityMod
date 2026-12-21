@@ -59,6 +59,8 @@ public sealed class BattleStatisticsPlugin : BasePlugin
         LiveOverlaySettings.Bind(Config);
         BeaconSelectionPreview.Bind(Config);
         SentryMissilePreview.Bind(Config);
+        FlankIcons.Bind(Config);
+        TowerDebuffNotices.Bind(Config);
         RecordingHooks.Observer = AddComponent<BattleStatisticsBehaviour>();
         var recording = new Harmony(Id + ".recording");
         var installed = 0;
@@ -69,6 +71,7 @@ public sealed class BattleStatisticsPlugin : BasePlugin
         }
         Log.LogInfo($"Installed {installed} recording and contribution observation hooks.");
         OverkillHooks.Install();
+        BeaconSelectionPreview.InstallPlacedHighlights();
         Log.LogInfo($"Battle Statistics {Version} loaded. Overlay settings choose battle/deployment layouts and {ToggleKey.Value} toggle or hold visibility; Stats opens the sortable table.");
     }
 }
@@ -332,6 +335,7 @@ public sealed class BattleStatisticsBehaviour : MonoBehaviour
 
     private void LateUpdate()
     {
+        TowerDebuffNotices.Refresh();
         try { BeaconOutline.Render(); }
         catch (Exception error)
         { BeaconSelectionPreview.Clear(); SentryMissilePreview.Clear(); BattleStatisticsPlugin.Logger.LogWarning("Visual helper outline rendering failed: " + error.Message); }
@@ -349,6 +353,7 @@ public sealed class BattleStatisticsBehaviour : MonoBehaviour
 
     private void OnDestroy()
     {
+        TowerDebuffNotices.Clear();
         BeaconSelectionPreview.Clear();
         SentryMissilePreview.Clear();
         if (_reader is not null)

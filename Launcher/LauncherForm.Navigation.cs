@@ -39,7 +39,7 @@ internal sealed partial class LauncherForm
         navigation.Controls.Add(_backButton, 0, 0); navigation.Controls.Add(_pageTitle, 1, 0); navigation.Controls.Add(context, 2, 0);
         _content.Controls.Add(navigation, 0, 0);
         _pageHost.Name = "Pages"; _pageHost.Dock = DockStyle.Fill;
-        _pageHost.BackColor = LauncherSkin.Surface; _pageHost.Padding = new Padding(14);
+        _pageHost.BackColor = LauncherSkin.Surface; _pageHost.Padding = new Padding(14, 9, 14, 9);
         _pageHost.Margin = Padding.Empty;
         _pageHost.Paint += (_, e) => _skin.Draw(e.Graphics, "panel_blue_70_with_corners", _pageHost.ClientRectangle);
         _content.Controls.Add(_pageHost, 0, 1);
@@ -54,24 +54,20 @@ internal sealed partial class LauncherForm
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 46));
         scroll.Controls.Add(table);
         var row = 0;
-        AddHeader("", "Feature", "", "");
         foreach (var group in new[] { ("Features", "Battle Statistics"), ("VisualHelpers", "Visual Helpers") })
         {
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             var heading = TextLabel(group.Item2, _skin.Button, LauncherSkin.Gold);
             table.Controls.Add(heading, 0, row++); table.SetColumnSpan(heading, 4);
             foreach (var feature in SettingsCatalog.All.Where(s => s.Section == "Features" && s.Group == group.Item1))
             {
-                table.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+                table.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
                 var rating = FeatureFairness.For(feature.Id);
                 var toggle = new GameCheckBox(_skin) { Name = feature.Id, Text = "", AutoSize = false,
                     Size = new Size(28, 36), Anchor = AnchorStyles.Left, AccessibleName = "Enable " + feature.Label,
                     AccessibleDescription = rating.Reason, Margin = new Padding(6, 0, 0, 0) };
                 _inputs.Add(feature.Id, toggle);
-                var name = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = new Padding(0, 4, 4, 4) };
-                name.RowStyles.Add(new RowStyle(SizeType.Percent, 55)); name.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
-                name.Controls.Add(TextLabel(feature.Label, _skin.Body, LauncherSkin.Text));
-                name.Controls.Add(TextLabel(FeatureSummary(feature.Key), _skin.Small, LauncherSkin.Muted));
+                var name = FeatureLabel(feature.Label, FeatureSummary(feature.Key));
                 var indicator = new FairnessIndicator { Name = "Fairness/" + feature.Id, ForeColor = LauncherSkin.Fairness(rating.Level),
                     AccessibleName = FeatureFairness.Definition(rating.Level).Title, AccessibleDescription = rating.Reason,
                     Anchor = AnchorStyles.Left, Margin = Padding.Empty };
@@ -86,16 +82,41 @@ internal sealed partial class LauncherForm
                 BuildFeaturePage(feature);
             }
         }
+        AddVisualChoice(SettingsCatalog.FlankIcons, "Two rounds start when each squad arrives");
+        AddVisualChoice(SettingsCatalog.TowerDebuffs, "Show, hide or add a timer to each nameplate");
         table.RowCount = row;
         table.CellPaint += (_, e) => { if (e.Row > 0) { using var line = new Pen(Color.FromArgb(38, 49, 72)); e.Graphics.DrawLine(line, e.CellBounds.Left, e.CellBounds.Bottom - 1, e.CellBounds.Right, e.CellBounds.Bottom - 1); } };
         BuildGuide();
         ShowPage(null);
 
-        void AddHeader(params string[] captions)
+        void AddVisualChoice(SettingDefinition setting, string summary)
         {
-            table.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            for (var column = 0; column < captions.Length; column++) table.Controls.Add(TextLabel(captions[column], _skin.Small, LauncherSkin.Muted), column, row);
-            row++;
+            var mode = Choice();
+            mode.Name = setting.Id;
+            mode.AccessibleName = setting.Label;
+            mode.AccessibleDescription = summary;
+            mode.Items.AddRange(setting.Choices!);
+            mode.Anchor = AnchorStyles.Right;
+            mode.Margin = new Padding(4, 0, 8, 0);
+            _choices.Add(setting.Id, mode);
+            var line = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty, Height = 42 };
+            line.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            line.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            line.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            line.Controls.Add(FeatureLabel(setting.Label, summary), 0, 0);
+            line.Controls.Add(mode, 1, 0);
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, line.Height));
+            table.Controls.Add(line, 1, row++);
+            table.SetColumnSpan(line, 3);
+        }
+
+        TableLayoutPanel FeatureLabel(string title, string summary)
+        {
+            var name = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = new Padding(0, 2, 4, 2) };
+            name.RowStyles.Add(new RowStyle(SizeType.Percent, 55)); name.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+            name.Controls.Add(TextLabel(title, _skin.Body, LauncherSkin.Text));
+            name.Controls.Add(TextLabel(summary, _skin.Small, LauncherSkin.Muted));
+            return name;
         }
     }
 
@@ -114,8 +135,10 @@ internal sealed partial class LauncherForm
         "LiveOverlay" => "Army totals during battle",
         "IndividualStats" => "Detailed statistics for the selected squad",
         "PostGameStats" => "Reports for completed rounds and matches",
-        "BeaconSelectionPreview" => "Highlights units affected before placement",
-        _ => "Highlights targets inside the missile's range"
+        "BeaconSelectionPreview" => "Outlines units before and after placement",
+        "SentryMissilePreview" => "Highlights targets inside the missile's range",
+        "HideGreenSquadBorders" => "Stops the blinking around squads from earlier rounds",
+        _ => ""
     };
 
     private void BuildFeaturePage(SettingDefinition feature)

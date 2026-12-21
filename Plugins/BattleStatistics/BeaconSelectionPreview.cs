@@ -15,24 +15,73 @@ internal static class BeaconSelectionPreview
     internal static ConfigEntry<bool> Enabled = null!;
     private static ReleaseCommanderSkillController? _controller;
     private static readonly List<Mech> Candidates = new();
-    private static readonly Dictionary<long, BeaconOutline> Highlighted = new();
+    private static readonly BeaconHighlights Highlights = new();
     private static float _nextUpdate;
     private static float _diagnosticAt;
 
-
     internal static void Bind(ConfigFile config) => Enabled = config.Bind("Features", "BeaconSelectionPreview", false,
-        "RED - High competitive impact: targeting assistance. Disabled by default; keep off in competitive play. Outline units affected by the first beacon circle in white.");
+        "RED - High competitive impact: targeting assistance. Disabled by default; keep off in competitive play. Outline affected units in white before and after beacon placement.");
+
+    internal static void InstallPlacedHighlights()
+    {
+        if (!Enabled.Value) return;
+        var harmony = new Harmony(BattleStatisticsPlugin.Id + ".beacons");
+        void Patch(string method, string prefix) => harmony.Patch(AccessTools.Method(typeof(MechManager), method),
+            prefix: new HarmonyMethod(typeof(BeaconSelectionPreview), prefix));
+        try
+        {
+            // Fight start and manager teardown both inline the native clear.
+            // Only take over additions once all cleanup hooks are available.
+            Patch(nameof(MechManager.OnFightStart), nameof(Clear));
+            Patch(nameof(MechManager.Clear), nameof(Clear));
+            Patch(nameof(MechManager.ClearMoveAttackOutline), nameof(Clear));
+            Patch(nameof(MechManager.RemoveMoveAttackOutline), nameof(RemovePlaced));
+            Patch(nameof(MechManager.AddMoveAttackOutline), nameof(AddPlaced));
+            BattleStatisticsPlugin.Logger.LogInfo("Placed beacon highlights enabled.");
+        }
+        catch (Exception error)
+        {
+            harmony.UnpatchSelf();
+            BattleStatisticsPlugin.Logger.LogWarning("Using native beacon highlights: " + error.Message);
+        }
+    }
+
+    // The game has already resolved overlapping beacon regions and movement.
+    // Skip only its visual addition, and only if we can draw this model.
+    private static bool AddPlaced(Mech __0)
+    {
+        try
+        {
+            return !Highlights.TryPlace(__0, Enabled.Value);
+        }
+        catch (Exception error)
+        {
+            BattleStatisticsPlugin.Logger.LogWarning("Using native beacon highlight: " + error.Message);
+            return true;
+        }
+    }
+
+    private static void RemovePlaced(Mech __0)
+    {
+        if (__0 is not null) Highlights.Remove(__0.Pointer);
+    }
 
     internal static void Clear()
     {
-        foreach (var outline in Highlighted.Values) outline.Dispose();
-        Highlighted.Clear(); Candidates.Clear(); _controller = null;
+        Candidates.Clear(); _controller = null;
+        Highlights.Clear();
+    }
+
+    private static void EndPreview()
+    {
+        Candidates.Clear(); _controller = null;
+        Highlights.EndPreview();
     }
 
     private static void Begin(ReleaseCommanderSkillController controller)
     {
-        Clear();
-        if (!Enabled.Value || controller.GetSkill()?.TryCast<CS_WayPoint>() is null) return;
+        EndPreview();
+        if (!Enabled.Value || !MatchSupport.Allowed || controller.GetSkill()?.TryCast<CS_WayPoint>() is null) return;
         var scene = MatchClient.Current?.GetBattleScene();
         var player = scene?.GetInputController()?.GetPlayerController();
         var units = player?.GetUnitManager()?.units;
@@ -55,12 +104,12 @@ internal static class BeaconSelectionPreview
         if (_controller is null) return;
         if (!Enabled.Value || _controller.releaseAction?.TryCast<ReleaseCommanderSkillController.MultiReleaseAction>() is not { } action
             || action.currentCount != 0 || release.Pointer != _controller.commanderSkillReleaseView?.Pointer)
-        { Clear(); return; }
+        { EndPreview(); return; }
         if (Time.unscaledTime < _nextUpdate) return;
         _nextUpdate = Time.unscaledTime + .1f;
         using var timing = new SlowOperation("beacon selection preview");
         var input = MatchClient.Current?.GetBattleScene()?.GetInputController();
-        if (input == null) { Clear(); return; }
+        if (input == null) { EndPreview(); return; }
         // GetReleasePosition can represent a stored waypoint. First-circle
         // preview must follow the native cursor's current map position.
         var selection = new CircleRange((FVector2)input.GetMousePositionOnMap(), _controller.GetSkill().GetSubEffectRange());
@@ -69,15 +118,10 @@ internal static class BeaconSelectionPreview
         {
             var mech = Candidates[index];
             if (mech == null) continue;
-            var id = mech.Pointer.ToInt64();
             var actor = mech.GetSkillOwner();
             var inside = actor != null && actor.IsAlive() && selection.Overlaps(actor.GetBoundsCircle());
             if (inside) selected++;
-            if (inside && !Highlighted.ContainsKey(id))
-            {
-                Highlighted.Add(id, new BeaconOutline(mech));
-            }
-            if (Highlighted.TryGetValue(id, out var outline)) outline.Refresh(inside);
+            Highlights.Preview(mech, inside);
         }
         if (Time.unscaledTime >= _diagnosticAt)
         {
@@ -90,16 +134,16 @@ internal static class BeaconSelectionPreview
     private static class Enter
     {
         private static void Postfix(ReleaseCommanderSkillController __instance)
-        { try { Begin(__instance); } catch (Exception error) { Clear(); BattleStatisticsPlugin.Logger.LogWarning("Beacon preview unavailable: " + error.Message); } }
+        { try { Begin(__instance); } catch (Exception error) { EndPreview(); BattleStatisticsPlugin.Logger.LogWarning("Beacon preview unavailable: " + error.Message); } }
     }
     [HarmonyPatch(typeof(CommanderSkillReleaseView), nameof(CommanderSkillReleaseView.UpdatePosition))]
     private static class UpdatePosition
     {
         private static void Postfix(CommanderSkillReleaseView __instance)
-        { try { Refresh(__instance); } catch (Exception error) { Clear(); BattleStatisticsPlugin.Logger.LogWarning("Beacon preview failed: " + error.Message); } }
+        { try { Refresh(__instance); } catch (Exception error) { EndPreview(); BattleStatisticsPlugin.Logger.LogWarning("Beacon preview failed: " + error.Message); } }
     }
     [HarmonyPatch(typeof(ReleaseCommanderSkillController), nameof(ReleaseCommanderSkillController.Exit))]
-    private static class Exit { private static void Prefix() => Clear(); }
+    private static class Exit { private static void Prefix() => EndPreview(); }
     [HarmonyPatch(typeof(CommanderSkillReleaseView), nameof(CommanderSkillReleaseView.Hide))]
-    private static class Hide { private static void Prefix() => Clear(); }
+    private static class Hide { private static void Prefix() => EndPreview(); }
 }
